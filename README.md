@@ -1,29 +1,36 @@
-# CLI Dashboard
+# CLI Config Management Dashboard
 
-Web-based management dashboard for **GitHub Copilot CLI** and **OpenCode** configurations.
+Web-based dashboard for managing **GitHub Copilot CLI**, **OpenCode**, and **Lark CLI** configurations — no terminal needed.
 
 ![React](https://img.shields.io/badge/React-18-blue) ![Express](https://img.shields.io/badge/Express-4-green) ![Ant Design](https://img.shields.io/badge/AntDesign-5-blue)
 
 ## Features
 
-- **📊 Dashboard** — overview of all tool configs, MCP servers, skills, sessions
-- **🐙 Copilot CLI** — manage config, MCP servers, LSP, skills, instructions, sessions, plugins, command history
-- **🔧 OpenCode** — manage config, MCP servers, skills/agents, sessions (SQLite), todos
-- **🐦 Lark CLI (飞书)** — view lark-cli skills and status
-- **📦 Export/Import** — one-click export/import of all configs with auto-backup
+- **📊 Dashboard** — unified overview of all tool configs, MCP servers, skills, sessions at a glance
+- **🐙 Copilot CLI** — manage config, MCP servers, LSP servers, skills (plugins), custom instructions, session history, command history
+- **🔧 OpenCode** — manage config, MCP servers, skills/agents, conversation sessions (SQLite), todos
+- **🐦 Lark CLI (飞书)** — view installed lark-cli skills and status
+- **📦 Export / Import** — one-click full or selective export/import of all configs with automatic backup
 
 ## Architecture
 
 ```
 cli-dashboard/
-├── server/          # Express backend (port 3456)
-│   ├── routes/      # API routes for each tool
-│   └── utils/       # Path constants, file I/O helpers
-├── client/          # React + Vite frontend (port 5173)
+├── server/            # Express backend (port 3456)
+│   ├── routes/        # API routes per tool
+│   │   ├── dashboard.js
+│   │   ├── copilotConfig.js
+│   │   ├── copilotSessions.js
+│   │   ├── opencodeConfig.js
+│   │   ├── opencodeSessions.js
+│   │   ├── larkSkills.js
+│   │   └── exportImport.js
+│   └── utils/         # Path constants, file I/O, JSONC parsing
+├── client/            # React + Vite frontend (port 5173)
 │   └── src/
-│       ├── pages/   # Dashboard, Copilot, OpenCode, Export/Import
-│       └── services/# API client (axios)
-└── package.json     # Root with concurrently
+│       ├── pages/     # Dashboard, Copilot, OpenCode, Export/Import
+│       └── services/  # API client (axios)
+└── package.json       # Root monorepo with concurrently
 ```
 
 ## Quick Start
@@ -38,69 +45,28 @@ npm run dev
 
 ## Config File Locations
 
-| Tool | Config Path |
-|------|------------|
-| Copilot CLI | `~/.copilot/` (config.json, mcp-config.json, lsp-config.json) |
-| OpenCode | `~/.config/opencode/opencode.json` |
-| OpenCode DB | `~/.local/share/opencode/opencode.db` |
-| Lark CLI | `~/.lark-cli/` |
+The dashboard auto-detects and reads these config files:
 
-## MCP Server Configs
-
-### Chrome DevTools MCP
-
-**Copilot CLI** (`~/.copilot/mcp-config.json`):
-```json
-{
-  "chrome-devtools": {
-    "tools": ["*"],
-    "type": "local",
-    "command": "npx",
-    "args": ["-y", "chrome-devtools-mcp@latest"]
-  }
-}
-```
-
-**OpenCode** (`~/.config/opencode/opencode.json` → `mcp`):
-```json
-{
-  "chrome-devtools": {
-    "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
-    "enabled": true,
-    "type": "local"
-  }
-}
-```
-
-### Playwright MCP
-
-**Copilot CLI** (`~/.copilot/mcp-config.json`):
-```json
-{
-  "playwright": {
-    "tools": ["*"],
-    "type": "local",
-    "command": "npx",
-    "args": ["-y", "@playwright/mcp", "--browser", "chromium", "--headless"]
-  }
-}
-```
-
-**OpenCode** (`~/.config/opencode/opencode.json` → `mcp`):
-```json
-{
-  "playwright": {
-    "command": ["npx", "-y", "@playwright/mcp", "--browser", "chromium", "--headless"],
-    "enabled": true,
-    "type": "local"
-  }
-}
-```
-
-> **Note:** The Copilot CLI format uses `command` + `args` (string + array), while OpenCode uses `command` as a single array containing everything.
+| Tool | Config Path | Description |
+|------|------------|-------------|
+| Copilot CLI | `~/.copilot/config.json` | Main config (model, plugins, users) |
+| Copilot CLI | `~/.copilot/mcp-config.json` | MCP server definitions |
+| Copilot CLI | `~/.copilot/lsp-config.json` | Language server config |
+| Copilot CLI | `~/.copilot/copilot-instructions.md` | Custom system instructions |
+| Copilot CLI | `~/.copilot/session-state/` | Conversation sessions |
+| OpenCode | `~/.config/opencode/opencode.json` | Main config (providers, MCP, plugins) |
+| OpenCode | `~/.config/opencode/oh-my-opencode.jsonc` | Agent/skill definitions |
+| OpenCode | `~/.local/share/opencode/opencode.db` | Session/message/todo SQLite DB |
+| Lark CLI | `~/.lark-cli/` | Lark CLI cache and auth |
 
 ## Tech Stack
 
 - **Frontend:** React 18, Ant Design 5, Vite, axios, react-router-dom
 - **Backend:** Express 4, sql.js (pure JS SQLite reader), cors
-- **No native dependencies** — sql.js is used instead of better-sqlite3 for zero-build portability
+- **No native dependencies** — sql.js replaces better-sqlite3 for zero-build portability on any OS
+
+## Security Notes
+
+- Sensitive values (passwords, API keys, tokens) are **automatically masked** in API responses
+- Pass `?raw=true` query parameter to get unmasked values (for local use only)
+- All config writes create timestamped `.bak` backups before overwriting
