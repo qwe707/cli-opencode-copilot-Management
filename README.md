@@ -36,12 +36,22 @@ cli-dashboard/
 ## Quick Start
 
 ```bash
-npm install
-npm run dev
+cd cli-dashboard
+npm install      # Install all dependencies (root + server + client)
+npm run dev      # Start both backend and frontend simultaneously
 ```
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:3456
+
+### Start Services Separately
+
+| Service | Entry File | Command | Port |
+|---------|-----------|---------|------|
+| Backend | `server/index.js` | `cd server && node index.js` | 3456 |
+| Frontend | `client/` (Vite) | `cd client && npx vite` | 5173 |
+
+> `npm run dev` uses `concurrently` to run both services at once. The Vite dev server auto-proxies `/api/*` requests to the backend.
 
 ## Config File Locations
 
